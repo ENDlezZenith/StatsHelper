@@ -24,8 +24,23 @@ def isBot(name: str):
 
 
 def get_stat_data(uuid: str, cls: str, target: str) -> Optional[int]:
+	world_path = Config.get_instance().get_world_path()
+
+	# 26.1+ 新路径：world/players/stats/<uuid>.json
+	new_path = os.path.join(world_path, 'players', 'stats', uuid + '.json')
+	# 26.1 之前旧路径：world/stats/<uuid>.json
+	old_path = os.path.join(world_path, 'stats', uuid + '.json')
+
+	# 优先读取新版本路径，不存在则回退到旧版本路径
+	if os.path.exists(new_path):
+		stats_path = new_path
+	elif os.path.exists(old_path):
+		stats_path = old_path
+	else:
+		return None
+
 	try:
-		with open(os.path.join(Config.get_instance().get_world_path(), 'stats', uuid + '.json'), 'r') as f:
+		with open(stats_path, 'r') as f:
 			target_data: Dict[str, int] = json.load(f)['stats']['minecraft:' + cls]
 			if target == constants.AllTargetTag:
 				return sum(target_data.values())
